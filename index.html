@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>تحويل الكلمات إلى فيديو</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1>محول النص إلى فيديو</h1>
+
+<textarea id="text">اكتب نصك هنا...</textarea><br>
+
+<label>اختر خلفية صورة:
+<input type="file" id="bg" accept="image/*"></label><br><br>
+
+<button onclick="preview()">معاينة</button>
+<button onclick="record()">تصدير الفيديو</button>
+
+<canvas id="c" width="1280" height="720"></canvas>
+
+<script>
+let canvas = document.getElementById("c");
+let ctx = canvas.getContext("2d");
+let bgImg = null;
+let text = "";
+
+document.getElementById("bg").onchange = e=>{
+  let f=e.target.files[0];
+  if(!f) return;
+  let url=URL.createObjectURL(f);
+  bgImg=new Image();
+  bgImg.src=url;
+};
+
+function drawFrame(t){
+  ctx.fillStyle="#0f172a";
+  ctx.fillRect(0,0,1280,720);
+  if(bgImg) ctx.drawImage(bgImg,0,0,1280,720);
+
+  ctx.fillStyle="rgba(0,0,0,0.4)";
+  ctx.fillRect(0,600,1280,120);
+
+  ctx.fillStyle="white";
+  ctx.font="48px sans-serif";
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  ctx.fillText(text,640,660);
+}
+
+function preview(){
+  text=document.getElementById("text").value;
+  drawFrame(0);
+}
+
+async function record(){
+  text=document.getElementById("text").value;
+  let stream=canvas.captureStream(30);
+  let rec=new MediaRecorder(stream,{mimeType:"video/webm"});
+  let chunks=[];
+  rec.ondataavailable=e=>chunks.push(e.data);
+  rec.onstop=e=>{
+    let blob=new Blob(chunks,{type:"video/webm"});
+    let url=URL.createObjectURL(blob);
+    let a=document.createElement("a");
+    a.href=url;
+    a.download="output.webm";
+    a.click();
+  };
+  rec.start();
+
+  let duration=5;
+  let start=performance.now();
+
+  function loop(now){
+    let t=(now-start)/1000;
+    drawFrame(t);
+    if(t<duration) requestAnimationFrame(loop);
+    else rec.stop();
+  }
+  requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
